@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventní kalendář</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        pine: {
+                            800: '#163029',
+                            900: '#0f221d',
+                            950: '#081411',
+                        },
+                        gold: {
+                            300: '#f3d88c',
+                            400: '#e6be5a',
+                            500: '#d4a338',
+                            600: '#b38222',
+                        },
+                        berry: {
+                            700: '#8a2332',
+                            800: '#6b1824',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Polární záře (Aurora) jemně plující na pozadí */
+        .aurora-glow {
+            position: fixed;
+            inset: -20%;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse at 20% 15%, rgba(82, 183, 136, 0.14), transparent 50%),
+                radial-gradient(ellipse at 80% 25%, rgba(212, 163, 56, 0.10), transparent 55%),
+                radial-gradient(ellipse at 50% 85%, rgba(138, 35, 50, 0.14), transparent 55%);
+            animation: auroraDrift 16s ease-in-out infinite alternate;
+        }
+
+        @keyframes auroraDrift {
+            0% { transform: translate3d(-2%, -1%, 0) scale(1); }
+            100% { transform: translate3d(2%, 2%, 0) scale(1.06); }
+        }
+
+        /* Horní slavnostní světelný řetěz pod horním okrajem */
+        .top-garland {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 22px;
+            pointer-events: none;
+            z-index: 15;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding: 0 12px;
+        }
+
+        .top-garland::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            border-bottom: 1.5px solid rgba(212, 163, 56, 0.25);
+        }
+
+        .garland-bulb {
+            width: 8px;
+            height: 11px;
+            border-radius: 50% 50% 45% 45%;
+            margin-top: 4px;
+            animation: garlandTwinkle 2.2s infinite alternate ease-in-out;
+        }
+
+        @keyframes garlandTwinkle {
+            0% { opacity: 0.35; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1.12); }
+        }
+
+        /* Hloubkové sněžení (více vrstev vloček) */
+        .snowflake {
+            position: fixed;
+            top: -16px;
+            user-select: none;
+            pointer-events: none;
+            z-index: 2;
+            animation-name: fallSway;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes fallSway {
+            0% {
+                transform: translateY(-10vh) translateX(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(50vh) translateX(22px) rotate(180deg);
+            }
+            100% {
+                transform: translateY(112vh) translateX(-12px) rotate(360deg);
+            }
+        }
+
+        /* Občas padající hvězdy přes celou obrazovku */
+        #shooting-stars-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 55;
+            overflow: hidden;
+        }
+
+        .shooting-star {
+            position: fixed;
+            width: 150px;
+            height: 2.5px;
+            border-radius: 999px;
+            background: linear-gradient(
+                90deg,
+                rgba(255, 248, 220, 1) 0%,
+                rgba(243, 216, 140, 0.85) 35%,
+                rgba(243, 216, 140, 0) 100%
+            );
+            box-shadow: 0 0 12px rgba(243, 216, 140, 0.85), 0 0 24px rgba(255, 255, 255, 0.45);
+            opacity: 0;
+            pointer-events: none;
+            animation: shootingStarFly var(--duration, 1.05s) cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+        }
+
+        .shooting-star::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translate(-35%, -50%);
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #fffdf5;
+            box-shadow: 0 0 12px #fff, 0 0 20px #f3d88c;
+        }
+
+        @keyframes shootingStarFly {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 0, 0) rotate(var(--angle, 32deg)) scaleX(0.4);
+            }
+            15% {
+                opacity: 1;
+                transform: translate3d(calc(var(--travel-x) * 0.15), calc(var(--travel-y) * 0.15), 0) rotate(var(--angle, 32deg)) scaleX(1);
+            }
+            80% {
+                opacity: 0.95;
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(var(--travel-x), var(--travel-y), 0) rotate(var(--angle, 32deg)) scaleX(0.85);
+            }
+        }
+
+        /* Sněžení přímo uvnitř otevřené kartičky */
+        .modal-snow-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        .modal-snowflake {
+            position: absolute;
+            top: -12px;
+            color: rgba(255, 250, 235, 0.75);
+            user-select: none;
+            pointer-events: none;
+            animation-name: modalSnowFall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes modalSnowFall {
+            0% {
+                transform: translateY(-10px) translateX(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(180px) translateX(12px) rotate(180deg);
+            }
+            100% {
+                transform: translateY(460px) translateX(-8px) rotate(360deg);
+            }
+        }
+
+        /* Zlaté jiskřičky při kliknutí / otevření okénka */
+        .sparkle-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 60;
+            font-size: 14px;
+            animation: sparkleFly 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes sparkleFly {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(180deg);
+            }
+        }
+
+        /* Jemný světelný odlesk na odemčených kartách */
+        .card-shimmer {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-shimmer::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -75%;
+            width: 50%;
+            height: 200%;
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(243, 216, 140, 0.14) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            transform: rotate(25deg);
+            transition: left 0.65s ease;
+            pointer-events: none;
+        }
+
+        .card-shimmer:hover::after {
+            left: 135%;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .gold-border {
+            box-shadow: 0 4px 20px -2px rgba(212, 163, 56, 0.15);
+        }
+
+        /* Speciální vizuál pro vybrané dny (12. půlka, 21. slunovrat, 24. Štědrý den) */
+        .milestone-card-12 {
+            box-shadow: 0 0 24px rgba(230, 190, 90, 0.22), inset 0 0 18px rgba(243, 216, 140, 0.08);
+        }
+        .milestone-card-21 {
+            box-shadow: 0 0 26px rgba(125, 211, 252, 0.20), inset 0 0 20px rgba(125, 211, 252, 0.08);
+        }
+        .milestone-card-24 {
+            box-shadow: 0 0 32px rgba(255, 209, 102, 0.32), inset 0 0 22px rgba(255, 77, 109, 0.10);
+        }
+
+        /* Vánoční světelný řetěz kolem 24. okénka */
+        .christmas-lights-wrapper {
+            position: relative;
+        }
+
+        .string-bulb {
+            position: absolute;
+            width: 10px;
+            height: 12px;
+            border-radius: 50% 50% 45% 45%;
+            z-index: 20;
+            pointer-events: none;
+            animation: bulbGlow 1.6s infinite alternate ease-in-out;
+        }
+
+        .string-bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 3px;
+            background: #2b3a35;
+            border-radius: 1px;
+        }
+
+        .bulb-gold {
+            background: #ffd166;
+            box-shadow: 0 0 10px #ffd166, 0 0 18px rgba(255, 209, 102, 0.7);
+            animation-delay: 0s;
+        }
+        .bulb-red {
+            background: #ff4d6d;
+            box-shadow: 0 0 10px #ff4d6d, 0 0 18px rgba(255, 77, 109, 0.7);
+            animation-delay: 0.35s;
+        }
+        .bulb-green {
+            background: #52b788;
+            box-shadow: 0 0 10px #52b788, 0 0 18px rgba(82, 183, 136, 0.7);
+            animation-delay: 0.7s;
+        }
+        .bulb-blue {
+            background: #4ea8de;
+            box-shadow: 0 0 10px #4ea8de, 0 0 18px rgba(78, 168, 222, 0.7);
+            animation-delay: 1.05s;
+        }
+
+        @keyframes bulbGlow {
+            0% {
+                opacity: 0.45;
+                transform: translate(-50%, -50%) scale(0.88);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.12);
+            }
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head><body class="bg-gradient-to-b from-pine-950 via-pine-900 to-pine-950 text-amber-50 min-h-screen flex flex-col justify-between relative overflow-x-hidden selection:bg-gold-500 selection:text-pine-950">
+
+    <!-- Jemná polární záře na pozadí -->
+    <div class="aurora-glow" aria-hidden="true"></div>
+
+    <!-- Horní slavnostní světýlka -->
+    <div id="top-garland" class="top-garland" aria-hidden="true"></div>
+
+    <!-- Hloubkové padající vločky -->
+    <div id="snow-container" aria-hidden="true"></div>
+
+    <!-- Kontejner pro padající hvězdy přes celou obrazovku -->
+    <div id="shooting-stars-container" aria-hidden="true"></div>
+
+    <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 w-full">
+        
+        <header class="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pine-800/80 border border-gold-500/30 text-gold-300 text-xs sm:text-sm font-medium mb-4 shadow-sm">
+                <span>✨</span>
+                <span>Limitovaná edice 1/1 :D</span>
+                <span>✨</span>
+            </div>
+            
+            <h1 class="font-serif text-3xl sm:text-5xl font-bold text-amber-50 tracking-tight leading-tight mb-4">
+                Adventní kalendář
+            </h1>
+            
+            <p class="text-amber-100/80 text-base sm:text-lg leading-relaxed font-light">
+                Vím, že Vánoce nejsou Tvé nejoblíbenější, tak jsem se ti je rozhodl alespoň trochu zlepšit.💫
+            </p>
+
+            <!-- Ukazatel postupu + odemknutelné tlačítko při 24/24 -->
+            <div class="mt-6 max-w-md mx-auto flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <div class="w-full max-w-xs">
+                    <div class="flex justify-between text-xs text-gold-300/90 mb-1.5 font-medium">
+                        <span id="progress-text">Otevřeno: 0 / 24 okének</span>
+                        <span>🎄 24. 12.</span>
+                    </div>
+                    <div class="w-full h-2 bg-pine-950/80 rounded-full overflow-hidden border border-gold-500/20">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-600 via-gold-400 to-gold-300 transition-all duration-500 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <button id="complete-reward-btn" type="button" class="hidden shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 via-gold-400 to-gold-300 hover:from-gold-400 hover:to-gold-200 text-pine-950 font-semibold text-xs sm:text-sm shadow-lg shadow-gold-500/25 transition transform hover:scale-105 active:scale-95 items-center gap-1.5 cursor-pointer">
+                    <span>🎁</span>
+                    <span>Závěrečný bonus</span>
+                </button>
+            </div>
+        </header>
+
+        <section aria-label="Adventní okénka">
+            <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3.5 sm:gap-5"></div>
+        </section>
+        <div id="toast-message" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+            <div class="bg-pine-800/95 backdrop-blur-md text-amber-50 border border-gold-400/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+                <span class="text-gold-400 text-base">🕯️</span>
+                <span id="toast-text">Toto okénko se otevře až ve svůj den!</span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="relative z-10 border-t border-gold-500/15 bg-pine-950/60 backdrop-blur-sm py-6 px-4">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-amber-100/60">
+            <p>From lukyyo to You💫</p>
+            
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="preview-mode-btn" type="button" class="inline-flex items-center gap-2 bg-pine-800/80 hover:bg-pine-800 px-3.5 py-2 rounded-xl border border-gold-500/25 transition font-medium text-amber-100/90 select-none">
+                    <span id="preview-mode-icon">🔒</span>
+                    <span id="preview-mode-label">Odemknout vše / Náhled</span>
+                </button>
+
+                <button id="reset-progress-btn" type="button" class="px-3 py-2 rounded-xl text-amber-200/60 hover:text-amber-100 hover:bg-pine-800/60 transition" title="Smaže uložený stav otevřených okének">
+                    Resetovat otevřené
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal pro zadání PIN kódu -->
+    <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-pine-950/85 backdrop-blur-md transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+        <div id="pin-modal-backdrop" class="fixed inset-0"></div>
+        
+        <div id="pin-modal-card" class="relative z-10 w-full max-w-sm bg-gradient-to-b from-pine-800 to-pine-900 border-2 border-gold-400/50 rounded-3xl shadow-2xl p-6 sm:p-7 text-center transform scale-95 transition-transform duration-300">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-pine-950/80 border border-gold-400/30 flex items-center justify-center text-2xl shadow-inner">
+                🔐
+            </div>
+            
+            <h2 id="pin-modal-title" class="font-serif text-xl sm:text-2xl font-bold text-amber-50 mb-1.5">
+                Tajný přístup
+            </h2>
+            <p class="text-amber-100/75 text-xs sm:text-sm mb-5">
+                Pro odemčení všech okének dopředu zadej 4místný tajný kód.
+            </p>
+
+            <form id="pin-form" class="space-y-4">
+                <div>
+                    <input 
+                        type="password" 
+                        id="pin-input" 
+                        inputmode="numeric" 
+                        pattern="[0-9]*" 
+                        maxlength="4" 
+                        placeholder="••••" 
+                        autocomplete="off"
+                        class="w-full text-center tracking-[0.6em] text-2xl font-bold bg-pine-950/90 border-2 border-gold-500/35 focus:border-gold-400 focus:outline-none rounded-2xl py-3 px-4 text-gold-300 placeholder-amber-100/20 transition"
+                    >
+                    <p id="pin-error-msg" class="text-rose-300 text-xs mt-2 min-h-[1.25rem] font-medium opacity-0 transition-opacity">
+                        Haha, nice try 🦖
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="button" id="pin-cancel-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-pine-950/70 hover:bg-pine-950 text-amber-100/80 text-sm font-medium border border-gold-500/15 transition">
+                        Zrušit
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-pine-950 font-semibold text-sm shadow-lg transition transform active:scale-95">
+                        Potvrdit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal pro závěrečný bonus po splnění 24/24 -->
+    <div id="reward-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-pine-950/85 backdrop-blur-md transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="reward-modal-title">
+        <div id="reward-modal-backdrop" class="fixed inset-0"></div>
+        <div id="reward-modal-card" class="relative z-10 w-full max-w-md bg-gradient-to-b from-pine-800 to-pine-900 border-2 border-gold-400/60 rounded-3xl shadow-2xl p-6 sm:p-8 text-center transform scale-95 transition-transform duration-300">
+            <div class="text-4xl mb-3">🎄✨</div>
+            <h2 id="reward-modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-amber-50 mb-3">
+                Všech 24 okének otevřeno!
+            </h2>
+            <p class="text-amber-100/90 text-sm sm:text-base leading-relaxed mb-6">
+                Nice! U did it! Doufám že se Ti tento kalendář líbil. Přeju Ti takto krásný zbytek roku a doufám že příští rok bude ještě lepší než tento. :b
+            </p>
+            <button id="close-reward-btn" type="button" class="w-full py-2.5 px-5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-pine-950 font-semibold text-sm shadow-lg transition transform active:scale-95">
+                Zavřít
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal s detailem dne -->
+    <div id="day-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-pine-950/80 backdrop-blur-md transition-opacity duration-300 opacity-0" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div id="modal-backdrop" class="fixed inset-0"></div>
+        
+        <!-- Karta modalu -->
+        <div id="modal-card" class="relative z-10 w-full max-w-lg bg-gradient-to-b from-pine-800 to-pine-900 border-2 border-gold-400/50 rounded-3xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-300 max-h-[90vh] flex flex-col">
+            
+            <!-- Sněžení přímo uvnitř otevřené kartičky -->
+            <div id="modal-snow-layer" class="modal-snow-layer" aria-hidden="true"></div>
+
+            <div class="relative z-10 flex items-center justify-between px-6 pt-5 pb-3 border-b border-gold-500/15">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-day-badge" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-pine-950 font-serif font-bold text-lg shadow">
+                        1
+                    </span>
+                    <span class="text-gold-300 font-medium text-sm tracking-wide uppercase">Prosince</span>
+                </div>
+                
+                <button id="close-modal-btn" type="button" class="p-2 rounded-xl text-amber-100/70 hover:text-white hover:bg-pine-700/70 transition" aria-label="Zavřít okno">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="relative z-10 p-6 sm:p-7 overflow-y-auto no-scrollbar space-y-5">
+                <h2 id="modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-amber-50 leading-snug">
+                    Nadpis důvodu
+                </h2>
+
+                <div id="modal-image-wrapper" class="hidden rounded-2xl overflow-hidden border border-gold-400/30 bg-pine-950/60 shadow-inner">
+                    <img id="modal-image" src="" alt="Společná vzpomínka" class="w-full h-56 sm:h-64 object-cover">
+                    <p id="modal-image-caption" class="px-4 py-2 text-xs text-gold-200/80 italic bg-pine-950/80 text-center hidden"></p>
+                </div>
+
+                <p id="modal-text" class="text-amber-100/90 text-base sm:text-lg leading-relaxed whitespace-pre-line">
+                    Text důvodu...
+                </p>
+
+                <div id="modal-bonus-box" class="hidden p-4 rounded-2xl bg-berry-800/40 border border-gold-400/25 text-sm text-gold-200 flex items-start gap-3">
+                    <span class="text-xl leading-none">🎟️</span>
+                    <span id="modal-bonus-text">Bonusový kupón</span>
+                </div>
+            </div>
+
+            <div class="relative z-10 px-6 py-4 bg-pine-950/40 border-t border-gold-500/15 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2">
+                    <button id="modal-prev-btn" type="button" class="px-3.5 py-2 rounded-xl bg-pine-800/85 hover:bg-pine-700/85 disabled:opacity-35 disabled:pointer-events-none text-amber-100 border border-gold-500/25 text-xs sm:text-sm font-medium transition cursor-pointer" title="Předchozí odemčené okénko">
+                        ← Předchozí
+                    </button>
+                    <button id="modal-next-btn" type="button" class="px-3.5 py-2 rounded-xl bg-pine-800/85 hover:bg-pine-700/85 disabled:opacity-35 disabled:pointer-events-none text-amber-100 border border-gold-500/25 text-xs sm:text-sm font-medium transition cursor-pointer" title="Další odemčené okénko">
+                        Další →
+                    </button>
+                </div>
+
+                <button id="modal-done-btn" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-pine-950 font-semibold text-sm shadow-lg transition transform active:scale-95 cursor-pointer">
+                    Zpět na kalendář ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CALENDAR_DATA = [
+            { day: 1, title: "Protože umíš skvěle vyprávět", text: "Ačkoliv si to asi nemyslíš, strašně si cením Tvého yappování.", image: "", caption: "", bonus: "" },
+            { day: 2, title: "Za tvou upřímnost", text: "Někdy je teda poznat že je přímo od srdce :D", image: "", caption: "", bonus: "" },
+            { day: 3, title: "Za tvou energii", text: "Nemusím si před tebou na nic hrát, můžu být jaký skutečně jsem.", image: "", caption: "", bonus: "" },
+            { day: 4, title: "Upřímnost bez přetvářky", text: "Vážím si toho, že mi vždycky řekneš pravdu – i když zrovna dělám nějakou chujovinu – a zároveň mě v tom nikdy nenecháš samotného.", image: "", caption: "", bonus: "" },
+            { day: 5, title: "Za to jak dokážeš ocenit maličkosti", text: "Zkrátka se raduješ z maličkostí, což je božíí :b.", image: "", caption: "", bonus: "" },
+            { day: 6, title: "Umíš naslouchat", text: "Nejenže slyšíš, co říkám, ale fakt vnímáš. A to je dneska vzácnější než sníh v prosinci. :D", image: "", caption: "", bonus: "" },
+            { day: 7, title: "Tvoje hejty", text: "Upřímně jsou fakt peak, baví mě je poslouchat a pak hejtit s tebou. (občas se ti trošičku vysmát😭)", image: "", caption: "", bonus: "" },
+            { day: 8, title: "Tvůj pohled na svět", text: "Dokážeš najít něco dobrého i tam, kde ostatní vidí jen problém.", image: "", caption: "", bonus: "" },
+            { day: 9, title: "Naše cally", text: "Oblíbená část mého dne. Vždy mě dokážeš zlepšit zbytek dne. (někdy i začátek xdd)", image: "", caption: "", bonus: "" },
+            { day: 10, title: "Naše tiché chvíle", text: "Poznat dobrého kamaráda jde i podle toho, že nemusíme pořád mluvit, aby nebylo trapno. A s tebou je i ticho úplně přirozené. Čím to je ale netuším 🤔", image: "", caption: "", bonus: "" },
+            { day: 11, title: "Podpora v důležitých chvílích", text: "Když mi na něčem záleží, fandíš mi víc než já sám sobě. Toho si cením víc, než umím napsat do jednoho okénka. :D", image: "", caption: "", bonus: "" },
+            { day: 12, title: "Půlka adventu za námi!", text: "Jsme v polovině! Děkuju za to, že jsi součástí mého života už 19 měsíců a že každá sekunda stojí za to.", image: "", caption: "", bonus: "" },
+            { day: 13, title: "Tvoje laskavost", text: "To, jak se chováš k lidem kolem sebe a jak dokážeš pomoct, aniž bys za to cokoli čekala, je fakt inspirativní. Strašně to cením a podporuju tě! 🫶", image: "", caption: "", bonus: "" },
+            { day: 14, title: "Protože máš svůj názor a stojíš si za ním", text: "Jen tak něco tě nepřinutí názor změnit. A občas máš i pravdu.🤭", image: "", caption: "", bonus: "" },
+            { day: 15, title: "Tvůj originální humor", text: "Ačkoliv ho nechápu, přijde mi vtipný jak se tomu chechtáš.😭 (prosím ať tě nepohřbí za živa :D)", image: "", caption: "", bonus: "" },
+            { day: 16, title: "Vzpomínky, na které nezapomenu", text: "Na každý hangout s radostí vzpomínám.", image: "", caption: "", bonus: "" },
+            { day: 17, title: "Tvoje kreativita a nápady", text: "Vždy když mi ukazuješ výtvory, které jsi pro někoho vytvořila tak jen čumím s otevřenou hubou. (ačkoliv se ti to zdá primitivní - já bych to nedokázal)", image: "", caption: "", bonus: "" },
+            { day: 18, title: "Vždycky se dáme dohromady", text: "Minimálně já občas potřebuji chvilku jen pro sebe. Každopádně nechápu jak se spolu po tom všem furt bavíme. (jsem za to víc než vděčný)", image: "", caption: "", bonus: "" },
+            { day: 19, title: "Tvoje make-upy", text: "Oukej, tohle si zasloužilo vlastní okénko. Strašně se mi to líbí a doufám že v tom budeš pokračovat.", image: "", caption: "", bonus: "" },
+            { day: 20, title: "Za to, co všechno máš za sebou", text: "Hear me out - Fakt cením toho kde teď jsi, já a drtivá většina by to nedala. Absolutní respekt pro Tebe. 🫶", image: "", caption: "", bonus: "" },
+            { day: 21, title: "Nejkratší den, nejdelší přátelství", text: "Dneska je zimní slunovrat – od zítřka už se dny zase prodlužují. Jsem rád, že spolu jdeme dál dalším rokem.", image: "", caption: "", bonus: "" },
+            { day: 22, title: "Protože zbožňuju Tvůj styl", text: "Jak hudební, tak styl oblíkání - fuck yo teachers and keep going like this twin!", image: "", caption: "", bonus: "" },
+            { day: 23, title: "Stačí jen 1 zpráva", text: "Vždy když mi vlezeš do oznámení, automaticky mi zlepšíš náladu. Strašně mi na tobě záleží Twin! Poslední den před Štědrým dnem btw.💫", image: "", caption: "", bonus: "" },
+            { day: 24, title: "Jsme ve finále🎄", text: "Důvod číslo 24: Protože jsi to zkrátka ty – jedinečná, skvělá a nenahraditelná. Bohužel je políček jen 24 takže zde všechny důvody nezmíním, ale věř mi že jich je mnohem víc. Užij si krásné Vánoce. Děkuju, že tě mám!", image: "", caption: "", bonus: "Zvu tě kamkoliv si vybereš a platim! :3" }
+        ];
+        const STORAGE_KEY = 'advent_kamoska_opened_days_v1';
+        const PREVIEW_MODE_KEY = 'advent_kamoska_preview_mode_v1';
+        const SECRET_PIN = '1212';
+
+        let openedDays = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+        let isPreviewMode = localStorage.getItem(PREVIEW_MODE_KEY) === 'true';
+
+        const calendarGrid = document.getElementById('calendar-grid');
+        const previewModeBtn = document.getElementById('preview-mode-btn');
+        const previewModeIcon = document.getElementById('preview-mode-icon');
+        const previewModeLabel = document.getElementById('preview-mode-label');
+        const resetBtn = document.getElementById('reset-progress-btn');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const completeRewardBtn = document.getElementById('complete-reward-btn');
+
+        const pinModal = document.getElementById('pin-modal');
+        const pinModalBackdrop = document.getElementById('pin-modal-backdrop');
+        const pinModalCard = document.getElementById('pin-modal-card');
+        const pinForm = document.getElementById('pin-form');
+        const pinInput = document.getElementById('pin-input');
+        const pinErrorMsg = document.getElementById('pin-error-msg');
+        const pinCancelBtn = document.getElementById('pin-cancel-btn');
+
+        const rewardModal = document.getElementById('reward-modal');
+        const rewardModalBackdrop = document.getElementById('reward-modal-backdrop');
+        const rewardModalCard = document.getElementById('reward-modal-card');
+        const closeRewardBtn = document.getElementById('close-reward-btn');
+
+        const modal = document.getElementById('day-modal');
+        const modalBackdrop = document.getElementById('modal-backdrop');
+        const modalCard = document.getElementById('modal-card');
+        const modalSnowLayer = document.getElementById('modal-snow-layer');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const modalDoneBtn = document.getElementById('modal-done-btn');
+        const modalDayBadge = document.getElementById('modal-day-badge');
+        const modalTitle = document.getElementById('modal-title');
+        const modalText = document.getElementById('modal-text');
+        const modalImageWrapper = document.getElementById('modal-image-wrapper');
+        const modalImage = document.getElementById('modal-image');
+        const modalImageCaption = document.getElementById('modal-image-caption');
+        const modalBonusBox = document.getElementById('modal-bonus-box');
+        const modalBonusText = document.getElementById('modal-bonus-text');
+
+        const toastEl = document.getElementById('toast-message');
+        const toastText = document.getElementById('toast-text');
+        let toastTimeout = null;
+
+        let audioCtx = null;
+        let currentModalDay = null;
+        const modalPrevBtn = document.getElementById('modal-prev-btn');
+        const modalNextBtn = document.getElementById('modal-next-btn');
+
+        function ensureAudioContext() {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            if (!audioCtx) {
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playLockedBuzzSound() {
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const tones = [220, 174.61];
+
+            tones.forEach((freq, idx) => {
+                const start = now + idx * 0.11;
+                const osc = ctx.createOscillator();
+                const filter = ctx.createBiquadFilter();
+                const gain = ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, start);
+                osc.frequency.linearRampToValueAtTime(freq * 0.92, start + 0.12);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(680, start);
+
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.linearRampToValueAtTime(0.06, start + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(start);
+                osc.stop(start + 0.15);
+            });
+        }
+
+        function playOpenChimeSound() {
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const notes = [523.25, 659.25, 783.99]; // C5, E5, G5 – jemné vánoční cinknutí
+
+            notes.forEach((freq, idx) => {
+                const start = now + idx * 0.07;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, start);
+
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.linearRampToValueAtTime(0.08, start + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(start);
+                osc.stop(start + 0.36);
+            });
+        }
+
+
+        function getUnlockedDaysList() {
+            return CALENDAR_DATA.filter((d) => isDayUnlocked(d.day)).map((d) => d.day);
+        }
+
+        function updateModalNavButtons(dayNumber) {
+            const unlockedList = getUnlockedDaysList();
+            const idx = unlockedList.indexOf(dayNumber);
+            if (modalPrevBtn) {
+                modalPrevBtn.disabled = idx <= 0;
+            }
+            if (modalNextBtn) {
+                modalNextBtn.disabled = idx === -1 || idx >= unlockedList.length - 1;
+            }
+        }
+
+        function navigateUnlockedDay(offset) {
+            const unlockedList = getUnlockedDaysList();
+            const idx = unlockedList.indexOf(currentModalDay);
+            const targetDay = unlockedList[idx + offset];
+            if (!targetDay) return;
+
+            const targetItem = CALENDAR_DATA.find((d) => d.day === targetDay);
+            if (!targetItem) return;
+
+            if (!openedDays.has(targetItem.day)) {
+                openedDays.add(targetItem.day);
+                saveProgress();
+                renderCalendar();
+            }
+            openModal(targetItem);
+        }
+
+        modalPrevBtn?.addEventListener('click', () => navigateUnlockedDay(-1));
+        modalNextBtn?.addEventListener('click', () => navigateUnlockedDay(1));
+
+        function getMilestoneMeta(dayNumber) {
+            if (dayNumber === 12) {
+                return { badge: '🌓 Půlka adventu', cardClass: 'milestone-card-12 ring-2 ring-gold-300/50' };
+            }
+            if (dayNumber === 21) {
+                return { badge: '❄️ Slunovrat', cardClass: 'milestone-card-21 ring-2 ring-sky-300/45' };
+            }
+            if (dayNumber === 24) {
+                return { badge: '🎄 Štědrý den', cardClass: 'milestone-card-24 ring-2 ring-gold-400/55' };
+            }
+            return null;
+        }
+
+        function isDayUnlocked(dayNumber) {
+            if (isPreviewMode) return true;
+            const now = new Date();
+            if (now.getMonth() === 11) {
+                return dayNumber <= now.getDate();
+            }
+            return false;
+        }
+
+        function showToast(message) {
+            toastText.textContent = message;
+            toastEl.classList.remove('opacity-0', 'translate-y-4');
+            toastEl.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('opacity-100', 'translate-y-0');
+                toastEl.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        function spawnSparkles(x, y, count = 14) {
+            const symbols = ['✨', '⭐', '💫', '❄️'];
+            for (let i = 0; i < count; i++) {
+                const spark = document.createElement('span');
+                spark.className = 'sparkle-particle';
+                spark.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const distance = 45 + Math.random() * 65;
+                const dx = Math.cos(angle) * distance;
+                const dy = Math.sin(angle) * distance;
+
+                spark.style.left = `${x}px`;
+                spark.style.top = `${y}px`;
+                spark.style.setProperty('--dx', `${dx}px`);
+                spark.style.setProperty('--dy', `${dy}px`);
+
+                document.body.appendChild(spark);
+                setTimeout(() => spark.remove(), 900);
+            }
+        }
+
+        function spawnShootingStar() {
+            const container = document.getElementById('shooting-stars-container');
+            if (!container) return;
+
+            const star = document.createElement('div');
+            star.className = 'shooting-star';
+
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const startX = Math.random() * (vw * 0.75);
+            const startY = Math.random() * (vh * 0.35) - 20;
+            const travelX = 280 + Math.random() * 320;
+            const travelY = 180 + Math.random() * 240;
+            const angleDeg = (Math.atan2(travelY, travelX) * 180) / Math.PI;
+            const duration = (0.85 + Math.random() * 0.55).toFixed(2);
+
+            star.style.left = `${startX}px`;
+            star.style.top = `${startY}px`;
+            star.style.setProperty('--travel-x', `${travelX}px`);
+            star.style.setProperty('--travel-y', `${travelY}px`);
+            star.style.setProperty('--angle', `${angleDeg.toFixed(1)}deg`);
+            star.style.setProperty('--duration', `${duration}s`);
+
+            container.appendChild(star);
+            setTimeout(() => star.remove(), (parseFloat(duration) + 0.2) * 1000);
+        }
+
+        function scheduleShootingStars() {
+            const nextDelay = 3800 + Math.random() * 5200;
+            setTimeout(() => {
+                spawnShootingStar();
+                if (Math.random() < 0.22) {
+                    setTimeout(spawnShootingStar, 320);
+                }
+                scheduleShootingStars();
+            }, nextDelay);
+        }
+
+        function populateModalSnow() {
+            modalSnowLayer.innerHTML = '';
+            const count = 14;
+            const symbols = ['❄', '❅', '•'];
+
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('span');
+                flake.className = 'modal-snowflake';
+                flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                flake.style.left = `${Math.random() * 96 + 2}%`;
+                flake.style.fontSize = `${(Math.random() * 6 + 9).toFixed(1)}px`;
+                flake.style.opacity = `${(Math.random() * 0.35 + 0.25).toFixed(2)}`;
+                flake.style.animationDuration = `${(Math.random() * 5 + 6).toFixed(1)}s`;
+                flake.style.animationDelay = `${(Math.random() * -8).toFixed(1)}s`;
+                modalSnowLayer.appendChild(flake);
+            }
+        }
+
+        function saveProgress() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([...openedDays]));
+            updateProgressUI();
+        }
+
+        function updateProgressUI() {
+            const count = openedDays.size;
+            progressText.textContent = `Otevřeno: ${count} / 24 okének`;
+            const percentage = Math.round((count / 24) * 100);
+            progressBar.style.width = `${percentage}%`;
+
+            if (count === 24) {
+                completeRewardBtn.classList.remove('hidden');
+                completeRewardBtn.classList.add('inline-flex');
+            } else {
+                completeRewardBtn.classList.add('hidden');
+                completeRewardBtn.classList.remove('inline-flex');
+            }
+        }
+
+        function createChristmasLightsOverlay() {
+            const overlay = document.createElement('div');
+            overlay.className = 'christmas-lights-wrapper absolute inset-0 pointer-events-none rounded-2xl';
+            overlay.setAttribute('aria-hidden', 'true');
+
+            const colors = ['bulb-gold', 'bulb-red', 'bulb-green', 'bulb-blue'];
+            const bulbPositions = [
+                { left: '16%', top: '0%' },
+                { left: '50%', top: '0%' },
+                { left: '84%', top: '0%' },
+                { left: '100%', top: '34%' },
+                { left: '100%', top: '68%' },
+                { left: '84%', top: '100%' },
+                { left: '50%', top: '100%' },
+                { left: '16%', top: '100%' },
+                { left: '0%', top: '68%' },
+                { left: '0%', top: '34%' }
+            ];
+
+            bulbPositions.forEach((pos, idx) => {
+                const bulb = document.createElement('span');
+                bulb.className = `string-bulb ${colors[idx % colors.length]}`;
+                bulb.style.left = pos.left;
+                bulb.style.top = pos.top;
+                overlay.appendChild(bulb);
+            });
+
+            return overlay;
+        }
+
+        function renderCalendar() {
+            calendarGrid.innerHTML = '';
+
+            CALENDAR_DATA.forEach((item) => {
+                const unlocked = isDayUnlocked(item.day);
+                const opened = openedDays.has(item.day);
+                const isChristmasEve = item.day === 24;
+                const milestone = getMilestoneMeta(item.day);
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('aria-label', `Den ${item.day}${opened ? ' (již otevřeno)' : unlocked ? ' (připraveno k otevření)' : ' (zamčeno)'}`);
+
+                let cardClasses = [
+                    'group', 'relative', 'aspect-square', 'rounded-2xl', 'p-4',
+                    'flex', 'flex-col', 'items-center', 'justify-center',
+                    'transition-all', 'duration-300', 'select-none', 'border'
+                ];
+
+                if (opened) {
+                    cardClasses.push(
+                        'card-shimmer',
+                        'bg-gradient-to-br', 'from-berry-800/90', 'to-pine-800/95',
+                        'border-gold-400/60', 'gold-border', 'hover:-translate-y-1', 'cursor-pointer'
+                    );
+                } else if (unlocked) {
+                    cardClasses.push(
+                        'card-shimmer',
+                        'bg-gradient-to-br', 'from-pine-800', 'to-pine-900',
+                        'border-gold-400/50', 'hover:border-gold-300', 'gold-border',
+                        'hover:-translate-y-1.5', 'hover:shadow-gold-500/20', 'cursor-pointer'
+                    );
+                } else {
+                    cardClasses.push(
+                        'bg-pine-950/60', 'border-amber-100/10', 'opacity-70',
+                        'hover:opacity-85', 'cursor-not-allowed'
+                    );
+                }
+
+                if (milestone) {
+                    cardClasses.push(...milestone.cardClass.split(' '));
+                }
+
+                button.className = cardClasses.join(' ');
+
+                let statusIcon = '';
+                if (opened) {
+                    statusIcon = `<span class="text-gold-300 text-xs font-medium flex items-center gap-1 mt-1.5">✓ Otevřeno</span>`;
+                } else if (unlocked) {
+                    statusIcon = `<span class="text-gold-300/90 text-xs font-medium mt-1.5 group-hover:scale-105 transition-transform">Otevřít 🎁</span>`;
+                } else {
+                    statusIcon = `
+                        <span class="text-amber-100/40 mt-1.5 flex items-center gap-1 text-xs">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            </svg>
+                            ${item.day}. 12.
+                        </span>`;
+                }
+
+                button.innerHTML = `
+                    ${milestone ? `<span class="absolute top-2 right-2 text-[10px] leading-none px-1.5 py-1 rounded-md bg-pine-950/75 text-gold-300 border border-gold-400/30 font-medium">${milestone.badge}</span>` : ''}
+                    <span class="font-serif text-3xl sm:text-4xl font-bold ${unlocked ? 'text-amber-50 group-hover:text-gold-300' : 'text-amber-100/40'} transition-colors">
+                        ${item.day}
+                    </span>
+                    ${statusIcon}
+                `;
+
+                if (isChristmasEve) {
+                    button.appendChild(createChristmasLightsOverlay());
+                }
+
+                button.addEventListener('click', (e) => {
+                    if (!unlocked) {
+                        playLockedBuzzSound();
+                        button.classList.remove('animate-shake');
+                        void button.offsetWidth;
+                        button.classList.add('animate-shake');
+                        showToast(`Vydrž! Okénko č. ${item.day} se odemkne až ${item.day}. prosince ✨`);
+                        return;
+                    }
+
+                        const rect = button.getBoundingClientRect();
+                        const clickX = e.clientX || rect.left + rect.width / 2;
+                        const clickY = e.clientY || rect.top + rect.height / 2;
+                        playOpenChimeSound();
+                        spawnSparkles(clickX, clickY, isChristmasEve ? 24 : 14);
+
+                    if (!openedDays.has(item.day)) {
+                        openedDays.add(item.day);
+                        saveProgress();
+                        renderCalendar();
+                    }
+                    openModal(item);
+                });
+
+                calendarGrid.appendChild(button);
+            });
+
+            updateProgressUI();
+        }
+
+        function openModal(item) {
+            currentModalDay = item.day;
+            updateModalNavButtons(item.day);
+            modalDayBadge.textContent = item.day;
+            modalTitle.textContent = item.title;
+            modalText.textContent = item.text;
+
+            if (item.image && item.image.trim() !== '') {
+                modalImage.src = item.image;
+                modalImageWrapper.classList.remove('hidden');
+                
+                modalImage.onerror = function() {
+                    this.onerror = null;
+                    this.src = 'https://placehold.co/800x500/163029/f3d88c?text=Vzpominka+ze+dne+' + item.day;
+                };
+
+                if (item.caption && item.caption.trim() !== '') {
+                    modalImageCaption.textContent = item.caption;
+                    modalImageCaption.classList.remove('hidden');
+                } else {
+                    modalImageCaption.classList.add('hidden');
+                }
+            } else {
+                modalImageWrapper.classList.add('hidden');
+                modalImage.src = '';
+            }
+
+            if (item.bonus && item.bonus.trim() !== '') {
+                modalBonusText.textContent = item.bonus;
+                modalBonusBox.classList.remove('hidden');
+            } else {
+                modalBonusBox.classList.add('hidden');
+            }
+
+            populateModalSnow();
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                modalCard.classList.remove('scale-95');
+                modalCard.classList.add('scale-100');
+            });
+        }
+
+        function closeModal() {
+            currentModalDay = null;
+            modal.classList.add('opacity-0');
+            modalCard.classList.remove('scale-100');
+            modalCard.classList.add('scale-95');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                modalSnowLayer.innerHTML = '';
+            }, 250);
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modalDoneBtn.addEventListener('click', closeModal);
+        modalBackdrop.addEventListener('click', closeModal);
+
+        function openRewardModal() {
+            spawnSparkles(window.innerWidth / 2, window.innerHeight / 3, 28);
+            spawnShootingStar();
+            rewardModal.classList.remove('hidden');
+            rewardModal.classList.add('flex');
+            requestAnimationFrame(() => {
+                rewardModal.classList.remove('opacity-0');
+                rewardModalCard.classList.remove('scale-95');
+                rewardModalCard.classList.add('scale-100');
+            });
+        }
+
+        function closeRewardModal() {
+            rewardModal.classList.add('opacity-0');
+            rewardModalCard.classList.remove('scale-100');
+            rewardModalCard.classList.add('scale-95');
+
+            setTimeout(() => {
+                rewardModal.classList.add('hidden');
+                rewardModal.classList.remove('flex');
+            }, 250);
+        }
+
+        completeRewardBtn.addEventListener('click', openRewardModal);
+        closeRewardBtn.addEventListener('click', closeRewardModal);
+        rewardModalBackdrop.addEventListener('click', closeRewardModal);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!modal.classList.contains('hidden')) closeModal();
+                if (!pinModal.classList.contains('hidden')) closePinModal();
+                if (!rewardModal.classList.contains('hidden')) closeRewardModal();
+            }
+        });
+
+        function updatePreviewButtonUI() {
+            if (isPreviewMode) {
+                previewModeIcon.textContent = '🔓';
+                previewModeLabel.textContent = 'Režim náhledu aktivní (Zamknout)';
+                previewModeBtn.classList.add('border-gold-400/70', 'bg-berry-800/60');
+            } else {
+                previewModeIcon.textContent = '🔒';
+                previewModeLabel.textContent = 'Odemknout vše / Náhled';
+                previewModeBtn.classList.remove('border-gold-400/70', 'bg-berry-800/60');
+            }
+        }
+
+        function openPinModal() {
+            pinInput.value = '';
+            pinErrorMsg.classList.add('opacity-0');
+            pinInput.classList.remove('border-rose-400');
+
+            pinModal.classList.remove('hidden');
+            pinModal.classList.add('flex');
+            requestAnimationFrame(() => {
+                pinModal.classList.remove('opacity-0');
+                pinModalCard.classList.remove('scale-95');
+                pinModalCard.classList.add('scale-100');
+                pinInput.focus();
+            });
+        }
+
+        function closePinModal() {
+            pinModal.classList.add('opacity-0');
+            pinModalCard.classList.remove('scale-100');
+            pinModalCard.classList.add('scale-95');
+
+            setTimeout(() => {
+                pinModal.classList.add('hidden');
+                pinModal.classList.remove('flex');
+            }, 250);
+        }
+
+        previewModeBtn.addEventListener('click', () => {
+            if (isPreviewMode) {
+                isPreviewMode = false;
+                localStorage.setItem(PREVIEW_MODE_KEY, 'false');
+                updatePreviewButtonUI();
+                renderCalendar();
+                showToast('Režim náhledu vypnut: Okénka se řídí prosincovým datem 📅');
+            } else {
+                openPinModal();
+            }
+        });
+
+        pinForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const enteredPin = pinInput.value.trim();
+
+            if (enteredPin === SECRET_PIN) {
+                isPreviewMode = true;
+                localStorage.setItem(PREVIEW_MODE_KEY, 'true');
+                updatePreviewButtonUI();
+                renderCalendar();
+                closePinModal();
+                showToast('Tajný kód přijat! Všechna okénka jsou odemčená 🔓');
+            } else {
+                pinErrorMsg.classList.remove('opacity-0');
+                pinInput.classList.add('border-rose-400');
+                pinInput.value = '';
+                pinInput.focus();
+
+                pinModalCard.classList.remove('animate-shake');
+                void pinModalCard.offsetWidth;
+                pinModalCard.classList.add('animate-shake');
+            }
+        });
+
+        pinCancelBtn.addEventListener('click', closePinModal);
+        pinModalBackdrop.addEventListener('click', closePinModal);
+
+        resetBtn.addEventListener('click', () => {
+            openedDays.clear();
+            saveProgress();
+            renderCalendar();
+            showToast('Stav otevřených okének byl vynulován 🔄');
+        });
+
+        function createTopGarland() {
+            const garland = document.getElementById('top-garland');
+            const count = Math.min(26, Math.max(12, Math.floor(window.innerWidth / 55)));
+            const colors = ['bulb-gold', 'bulb-red', 'bulb-green', 'bulb-blue'];
+
+            garland.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const bulb = document.createElement('span');
+                bulb.className = `garland-bulb ${colors[i % colors.length]}`;
+                bulb.style.animationDelay = `${(i * 0.22) % 2}s`;
+                garland.appendChild(bulb);
+            }
+        }
+
+        function createSnowflakes(count = 38) {
+            const container = document.getElementById('snow-container');
+            container.innerHTML = '';
+            const symbols = ['❄', '❅', '❆', '•'];
+
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                
+                const isForeground = Math.random() > 0.65;
+                const left = Math.random() * 100;
+                const size = isForeground ? (Math.random() * 9 + 12) : (Math.random() * 6 + 7);
+                const duration = isForeground ? (Math.random() * 8 + 8) : (Math.random() * 12 + 13);
+                const delay = Math.random() * -22;
+                const opacity = isForeground ? (Math.random() * 0.35 + 0.45) : (Math.random() * 0.25 + 0.18);
+
+                flake.style.left = `${left}vw`;
+                flake.style.fontSize = `${size}px`;
+                flake.style.opacity = opacity.toFixed(2);
+                flake.style.animationDuration = `${duration}s`;
+                flake.style.animationDelay = `${delay}s`;
+
+                container.appendChild(flake);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            createTopGarland();
+            createSnowflakes(38);
+            updatePreviewButtonUI();
+            renderCalendar();
+            scheduleShootingStars();
+        });
+    </script>
+</body>
+</html>
