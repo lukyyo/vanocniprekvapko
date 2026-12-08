@@ -388,6 +388,7 @@
                     </div>
                     <div class="w-full h-2 bg-pine-950/80 rounded-full overflow-hidden border border-gold-500/20">
                         <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-600 via-gold-400 to-gold-300 transition-all duration-500 rounded-full" style="width: 0%"></div>
+                        <p id="next-day-countdown" class="text-xs sm:text-sm text-gold-200/80 mt-2.5 text-center sm:text-left font-medium"></p>
                     </div>
                 </div>
 
@@ -1222,7 +1223,49 @@
                 container.appendChild(flake);
             }
         }
+        const nextDayCountdownEl = document.getElementById('next-day-countdown');
+let lastTrackedCalendarDay = new Date().getDate();
 
+function updateNextDayCountdown() {
+    if (!nextDayCountdownEl) return;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth(); // 11 = prosinec
+    const day = now.getDate();
+
+    // Pokud přetekl den (např. o půlnoci), automaticky překresli mřížku kalendáře
+    if (day !== lastTrackedCalendarDay) {
+        lastTrackedCalendarDay = day;
+        if (typeof renderCalendar === 'function') {
+            renderCalendar();
+        }
+    }
+
+    if (month === 11 && day < 24) {
+        const nextDay = day + 1;
+        const midnightNextDay = new Date(year, 11, nextDay, 0, 0, 0);
+        const diff = Math.max(0, midnightNextDay - now);
+
+        const hours = String(Math.floor(diff / (1000 * 60 * 60))).padStart(2, '0');
+        const minutes = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+        const seconds = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+
+        nextDayCountdownEl.textContent = `⏳ Další okénko (č. ${nextDay}) se otevře za: ${hours}:${minutes}:${seconds}`;
+    } else if (month === 11 && day >= 24) {
+        nextDayCountdownEl.textContent = `🎄 Všechna prosincová okénka už jsou odemčená!`;
+    } else {
+        const nextDec = month < 11 ? new Date(year, 11, 1, 0, 0, 0) : new Date(year + 1, 11, 1, 0, 0, 0);
+        const diff = Math.max(0, nextDec - now);
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        nextDayCountdownEl.textContent = `❄️ Do dalšího 1. prosince zbývá ${days} dní`;
+    }
+}
+
+updateNextDayCountdown();
+setInterval(updateNextDayCountdown, 1000);
+
+        
         window.addEventListener('DOMContentLoaded', () => {
             createTopGarland();
             createSnowflakes(38);
